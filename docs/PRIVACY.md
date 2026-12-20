@@ -1,0 +1,63 @@
+# AgentFlick Guard for Jira: privacy and data handling
+
+Last updated: 21 December 2026
+
+AgentFlick Guard is a Forge app. It runs only on Atlassian's infrastructure: all code runs in Forge functions and all
+data is kept in Forge storage on your site. The app makes **no outbound network calls**, calls **no AI model**, and
+sends **no analytics**. It does not declare any external egress in its manifest.
+
+## What the app reads
+
+- Work item summary, description, comments, labels and security level name, when a work item is created, updated or
+  commented, when someone opens the AgentFlick Guard panel, and when an agent asks the app to check a step that names
+  a work item. Reads made for a person or their agent use that person's Jira permissions.
+- Your Atlassian account ID, from the Forge invocation context, when you or your agent call the app.
+
+## What the app writes to Jira
+
+- The label `agentflick-quarantine` on a work item where hidden instructions are found (an admin can turn this off).
+- One warning comment when a work item becomes quarantined (an admin can turn this off). The comment lists rule names
+  and locations only, never the hidden text.
+
+## What the app stores, and for how long
+
+Everything below lives in Forge storage for your site and expires automatically.
+
+| Data | Contents | Kept for |
+|---|---|---|
+| Scan result per work item | verdict, rule names, location (field, line), a sample of the matched text of at most 90 characters with hidden characters made visible, the work item's labels and security level name | 90 days |
+| Activity log (site-wide and per work item) | decision, rule, reason, step kind, target host or URL (at most 300 characters), work item key, the agent's one-line note (at most 200 characters), account ID | 90 days |
+| Agent sessions | account ID, session ID chosen by the agent, the three flags, the last 40 steps | 30 days after the last step |
+| Approval requests | the step waiting for a person, who decided, when | 1 day |
+| Settings | host zones, sensitive labels, on/off switches | until changed or the app is uninstalled |
+
+Forge deletes expired data asynchronously, normally within 48 hours of expiry.
+
+A sample of the matched text can contain words from the work item, which may include personal data if someone wrote it
+there. Samples are shown only in the app's own panel, admin page and tool results, to people and agents who can read
+that work item.
+
+## Teamwork Graph (optional, off by default)
+
+If a site admin connects the "AgentFlick Guard findings" connector **and** switches on publishing on the admin page,
+the app writes one object per quarantined work item to Teamwork Graph: the work item key and URL, the rule names and
+the number of findings. It never writes work item text or samples. Graph objects are visible to everyone in the
+workspace, including people who cannot open the work item, so work items with a security level or a sensitive label
+are never published. Objects are removed when the work item becomes clean.
+
+## Who can see what
+
+- The panel on a work item: anyone who can open the work item. Approve once / Deny: only the person whose agent asked.
+- The admin page (activity, sessions, approvals, settings): Jira administrators.
+- Agent tools: return findings only for work items the calling user can open, and only that user's own sessions.
+
+## Your choices
+
+- Turn off labels, comments or Teamwork Graph publishing on the admin page.
+- Reset an agent session on the admin page.
+- Uninstall the app to stop all processing; the app's Forge storage is then handled under Atlassian's Forge data
+  retention rules.
+
+## Contact
+
+Questions or requests about this policy: open an issue at https://github.com/KayraYavuz/attlasian/issues.

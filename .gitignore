@@ -1,0 +1,12 @@
+node_modules/
+.forge/
+.env
+*.log
+.DS_Store
+
+# Internal notes, not for the public repo
+reports/
+research_notes/
+docs/DEVAM.md
+YAPILACAKLAR.md
+docs/SUBMISSION.md
