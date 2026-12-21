@@ -19,8 +19,8 @@ vulnerability"). Please do not open a public issue. Expect a first answer within
   error blocks the step.
 - **No race through parallel calls.** Session updates use a revision claim (`FAIL_IF_EXISTS`), so parallel steps of one
   task cannot all pass on the same flags, and a one-time approval cannot be spent twice.
-- **No payload echo.** The warning comment and Teamwork Graph objects never contain the hidden text. Samples in the
-  panel have invisible characters made visible.
+- **No payload echo.** The warning comment, Teamwork Graph objects and the results of the agent tools never contain the
+  hidden text. Only people see samples, in the panel, with invisible characters made visible.
 - **Human approval only in Jira.** No tool can approve a step. Approve once is limited to the person whose agent asked
   (or a Jira admin on the admin page) and is good for one step.
 
