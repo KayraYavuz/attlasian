@@ -35,10 +35,10 @@ export async function fetchIssue(as, issueKey) {
     description: issue.fields?.description ?? null,
     labels: issue.fields?.labels || [],
     securityLevel: issue.fields?.security?.name || null,
+    commentTotal: issue.fields?.comment?.total ?? (issue.fields?.comment?.comments || []).length,
     comments: (issue.fields?.comment?.comments || []).map((c) => ({
       id: c.id,
       author: c.author?.displayName || "unknown",
-      authorIsApp: c.author?.accountType === "app",
       body: c.body,
     })),
   };

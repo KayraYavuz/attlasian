@@ -185,3 +185,10 @@ test("demo seed data gets the verdicts the video promises", async () => {
     assert.equal(verdict, it.expect, it.summary);
   }
 });
+
+test("many download-pipe fragments are scanned in linear time", () => {
+  const text = ("curl https://x.example/a.sh ; ".repeat(3000)) + ("| sh\n".repeat(3000));
+  const t0 = Date.now();
+  scanText(text, "big");
+  assert.ok(Date.now() - t0 < 1500, `took ${Date.now() - t0} ms`);
+});

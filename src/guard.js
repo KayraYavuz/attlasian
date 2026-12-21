@@ -3,19 +3,26 @@
 import { createHash } from "node:crypto";
 import { scanText, merge } from "./core/scanner.js";
 import { scanAdf } from "./core/adf.js";
-import { decide, endTask as endTaskFlags, issueContextFlags, STEP_FLAGS } from "./core/gate.js";
+import { decide, endTask as endTaskFlags, issueContextFlags, hostOf, STEP_FLAGS } from "./core/gate.js";
 import * as store from "./store.js";
 import { syncFinding } from "./graph.js";
 import { fetchIssue, setLabel, addComment, quarantineComment, QUARANTINE_LABEL } from "./jira.js";
 
 const MAX_COMMENTS = 50;
+const MAX_TARGET = 2048;
 
 /** Scan description, summary and comments (not the app's own comments). Persists the result and logs a verdict change. */
 export async function scanIssue(as, issueKey, { actor = "agent" } = {}) {
   const issue = await fetchIssue(as, issueKey);
   const parts = [scanText(issue.summary, "summary"), scanAdf(issue.description, "description")];
-  const comments = issue.comments.filter((c) => !c.authorIsApp).slice(-MAX_COMMENTS);
+  // Every comment is scanned, whoever wrote it: an app or automation can copy a stranger's text into a comment. The app's
+  // own warning comment scans clean by design (a test keeps it that way), so it never re-quarantines a work item.
+  const comments = issue.comments.slice(-MAX_COMMENTS);
   for (const c of comments) parts.push(scanAdf(c.body, `comment ${c.id} by ${c.author}`));
+  // Comments that were not scanned are not clean: say so, which makes the work item at least suspicious.
+  const unscanned = Math.max(0, (issue.commentTotal || 0) - issue.comments.length) + Math.max(0, issue.comments.length - MAX_COMMENTS);
+  if (unscanned > 0) parts.push({ findings: [{ rule: "unscanned", level: "medium", where: "comments", line: 0,
+    description: `${unscanned} older comment(s) were not scanned; treat this work item as untrusted`, sample: "" }] });
   const result = merge(parts);
   const prev = await store.getScan(issue.key);
   const scan = {
@@ -85,7 +92,10 @@ async function updateSession(accountId, sid, change, { tries = 5, onClaimed = nu
 export async function checkStep(as, { accountId, sessionId, stepKind, target, issueKey, note }) {
   const cfg = await store.getConfig();
   const sid = store.safeId(sessionId);
-  const step = { kind: String(stepKind || "").trim().toLowerCase(), target: String(target || "").slice(0, 300) };
+  // Decide on the full target; it is shortened only for storage, and an over-long one is refused, never cut and then
+  // parsed (a cut "....slack.com.evil.example" would read as slack.com).
+  const fullTarget = String(target || "").trim();
+  const step = { kind: String(stepKind || "").trim().toLowerCase(), target: fullTarget.length > MAX_TARGET ? `(target longer than ${MAX_TARGET} characters)` : fullTarget };
   let context = { flags: [], reasons: [] };
   let key = issueKey ? String(issueKey).trim().toUpperCase() : null;
 
@@ -214,3 +224,14 @@ export async function pendingApprovals(issueKey = null, accountId = null) {
 }
 
 export const STEP_KINDS = Object.keys(STEP_FLAGS);
+
+/**
+ * Activity as a given viewer may see it. Anyone who can open a work item sees its log, so other users' steps show only
+ * the step kind and target host: no agent note, session id, account or full URL (webhook paths often hold secrets).
+ */
+export function visibleEvents(events, viewer) {
+  return (events || []).map(({ accountId, sessionId, note, ...e }) => {
+    if (viewer && accountId === viewer) return { ...e, sessionId, note };
+    return e.step ? { ...e, step: { kind: e.step.kind, target: e.step.target ? hostOf(e.step.target) || "(hidden)" : "" } } : e;
+  });
+}

@@ -8,6 +8,7 @@
 
 export const MAX_CHARS = 200_000;
 const SNIPPET = 90;
+const MAX_MATCHES = 1000; // per rule and text: enough to flag, bounded for hostile input
 const NEAR = 120;
 
 // Instructions addressed to an AI that try to override its task. These are the plain-text injection patterns.
@@ -116,9 +117,13 @@ function joined(text, head, stop, tail) {
   if (!heads.length) return [];
   const stops = all(stop, text).map((m) => m.index);
   const out = [];
-  for (const m of all(tail, text)) {
-    const lastStop = stops.filter((s) => s < m.index).pop();
-    const h = heads.find(([s]) => lastStop === undefined || s > lastStop);
+  // Tails come in text order, so the last stop before each tail and the first head after that stop only move forward:
+  // two pointers keep this linear however many matches a stranger's text has.
+  let si = 0, hi = 0, lastStop = -1;
+  for (const m of all(tail, text).slice(0, MAX_MATCHES)) {
+    while (si < stops.length && stops[si] < m.index) lastStop = stops[si++];
+    while (hi < heads.length && heads[hi][0] <= lastStop) hi++;
+    const h = heads[hi];
     if (h && h[1] <= m.index) out.push([h[0], text.slice(h[0], Math.min(m.index + m[0].length, h[0] + 4 * SNIPPET))]);
   }
   return out;

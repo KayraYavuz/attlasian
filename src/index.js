@@ -113,7 +113,7 @@ export async function guardActivityAction(payload, context) {
     if (key) {
       // Only for a work item the user can open.
       await guard.scanIssue(asUser(), key);
-      return { issueKey: key.toUpperCase(), events: (await store.issueLog(key.toUpperCase())).map(publicEvent),
+      return { issueKey: key.toUpperCase(), events: guard.visibleEvents(await store.issueLog(key.toUpperCase()), accountOf(payload, context)).map(publicEvent),
         pendingApprovals: (await guard.pendingApprovals(key.toUpperCase(), accountOf(payload, context))).map(publicApproval) };
     }
     // Site-wide: only the caller's own agent steps.
@@ -156,7 +156,7 @@ panel.define("load", async ({ context }) => {
     scan,
     agentRule: agentRuleSummary(issueContextFlags({ scanVerdict: scan.verdict, labels: scan.labels,
       securityLevel: scan.securityLevel, sensitiveLabels: cfg.sensitiveLabelList })),
-    events: await store.issueLog(scan.issueKey),
+    events: guard.visibleEvents(await store.issueLog(scan.issueKey), context?.accountId),
     approvals: await guard.pendingApprovals(scan.issueKey, context?.accountId || "none"),
     quarantineLabel: QUARANTINE_LABEL,
   };
