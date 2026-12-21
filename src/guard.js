@@ -139,7 +139,7 @@ export async function checkStep(as, { accountId, sessionId, stepKind, target, is
     if (approved) await store.setApproval(id, { ...approval, used: true, usedAt: Date.now() });
   } });
   if (up.busy) {
-    console.warn(`AgentFlick Guard: session ${sid} busy, step ${step.kind} blocked`);
+    console.warn(`AgentFlick Guard: session ${sid} busy, step ${step.kind.slice(0, 40)} blocked`);
     const d = { decision: "BLOCK", rule: "busy", reason: "another step of this task is being checked right now: check steps one at a time, in order",
       flagsBefore: [], flagsAfter: [], stepFlags: [], approvable: false };
     await store.logEvent({ kind: "gate", accountId, sessionId: sid, issueKey: key, step, ...pick(d), note: note || "" });

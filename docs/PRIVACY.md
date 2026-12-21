@@ -37,6 +37,18 @@ A sample of the matched text can contain words from the work item, which may inc
 there. Samples are shown only in the app's own panel, admin page and tool results, to people and agents who can read
 that work item.
 
+## App logs
+
+The app writes a log line only when something fails or is refused, for example a work item that could not be read, a
+step blocked because the same task was being checked at that moment, a step without a signed-in user, a Teamwork Graph
+sync error, or an error in the panel or admin page. A log line can contain a work item key, the session ID chosen by
+the agent, a step kind, and an error message (at most a few hundred characters, which can include part of an error
+returned by Jira). Log lines never contain account IDs, work item text or samples.
+
+Logs are kept by the Forge platform. The app vendor reads them only to troubleshoot problems you report. A site admin
+can turn off the vendor's access to these logs, or view and download them, in Atlassian Administration
+(admin.atlassian.com).
+
 ## Teamwork Graph (optional, off by default)
 
 If a site admin connects the "AgentFlick Guard findings" connector **and** switches on publishing on the admin page,
