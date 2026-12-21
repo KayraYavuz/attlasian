@@ -87,7 +87,7 @@ mock.module("@forge/teamwork-graph", {
   namedExports: {
     graph: {
       setObjects: async (r) => (twg.fail ? { success: false, error: "nope" }
-        : twg.reject ? { success: true, results: { accepted: [], rejected: [{ externalId: r.objects[0].id, error: "bad schema" }] } }
+        : twg.reject ? { success: true, results: { accepted: [], rejected: [{ key: { entityType: "atlassian:document", entityId: r.objects[0].id }, errors: [{ key: "type.category", message: "bad schema" }] }] } }
         : (twg.set.push(r), { success: true })),
       deleteObjectsByExternalId: async (r) => (twg.del.push(r), { success: true }),
     },
@@ -191,7 +191,9 @@ test("Teamwork Graph: finding is published on quarantine, removed when clean, an
   const obj = twg.set[0].objects[0];
   assert.equal(twg.set[0].connectionId, "conn-1");
   assert.equal(obj.url, "https://demo.atlassian.net/browse/SUP-7");
-  assert.equal(obj.permissions.accessControls[0].principals[0].type, "ATLASSIAN_WORKSPACE");
+  assert.equal(obj.permissions[0].accessControls[0].principals[0].type, "ATLASSIAN_WORKSPACE", "permissions is a list, as the docs show");
+  assert.equal(obj["atlassian:document"].type.category, "web-page", "category uses the lowercase value the ingestion API accepts");
+  assert.deepEqual(Object.keys(obj["atlassian:document"]).sort(), ["content", "type"], "only the documented document fields");
   assert.doesNotMatch(JSON.stringify(obj), /webhook\.site|refund/i, "no work item text goes into the graph");
   twg.fail = true;
   const scan = await guard.onIssueChanged(requester, "SUP-7");
@@ -200,7 +202,7 @@ test("Teamwork Graph: finding is published on quarantine, removed when clean, an
   twg.fail = false;
   twg.reject = true;
   await guard.onIssueChanged(requester, "SUP-7");
-  assert.match((await store.getGraphState()).lastError, /rejected.*bad schema/, "a rejected object is reported, not lost");
+  assert.match((await store.getGraphState()).lastError, /rejected.*finding-SUP-7.*bad schema/, "a rejected object is reported with its reason, not lost");
   twg.reject = false;
   issues["SUP-7"].fields.description = null;
   issues["SUP-7"].fields.summary = "Refund question";

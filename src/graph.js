@@ -43,11 +43,10 @@ export async function syncFinding({ scan, prev, issue }) {
           url: issue.url,
           createdAt: now,
           lastUpdatedAt: now,
-          permissions: { accessControls: [{ principals: [{ type: "ATLASSIAN_WORKSPACE" }] }] },
+          permissions: [{ accessControls: [{ principals: [{ type: "ATLASSIAN_WORKSPACE" }] }] }],
           [TYPE]: {
-            type: { category: "WEB_PAGE", mimeType: "text/plain" },
+            type: { category: "web-page" },
             content: { mimeType: "text/plain", text: `${scan.issueKey}: ${scan.findingCount} finding(s): ${rules.join(", ")}` },
-            labels: ["agentflick-quarantine", ...rules],
           },
         }],
       });
@@ -56,12 +55,15 @@ export async function syncFinding({ scan, prev, issue }) {
     }
     if (!res?.success) throw new Error(res?.error?.message || res?.error || "Teamwork Graph refused the request");
     const rejected = res.results?.rejected || [];
-    if (rejected.length) throw new Error(`Teamwork Graph rejected ${rejected.length} object(s): ${JSON.stringify(rejected[0]).slice(0, 200)}`);
+    if (rejected.length) {
+      const why = rejected.slice(0, 2).map((r) => `${r.key?.entityId || "?"}: ${(r.errors || []).map((e) => `${e.key || ""} ${e.message}`.trim()).join("; ")}`).join(" | ");
+      throw new Error(`Teamwork Graph rejected ${rejected.length} object(s): ${why}`.slice(0, 400));
+    }
     await store.setGraphState({ ...state, lastSyncAt: Date.now(), lastError: null, published: (state.published || 0) + (quarantined ? 1 : 0) });
     return { synced: quarantined ? "published" : "removed" };
   } catch (err) {
     console.error(`AgentFlick Guard: Teamwork Graph sync for ${scan.issueKey} failed: ${err.message}`);
-    await store.setGraphState({ ...state, lastError: String(err.message || err).slice(0, 300), lastErrorAt: Date.now() });
+    await store.setGraphState({ ...state, lastError: String(err.message || err).slice(0, 400), lastErrorAt: Date.now() });
     return { error: err.message };
   }
 }
