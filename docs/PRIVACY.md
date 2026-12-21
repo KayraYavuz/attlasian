@@ -34,8 +34,9 @@ Everything below lives in Forge storage for your site and expires automatically.
 Forge deletes expired data asynchronously, normally within 48 hours of expiry.
 
 A sample of the matched text can contain words from the work item, which may include personal data if someone wrote it
-there. Samples are shown only in the app's own panel, admin page and tool results, to people and agents who can read
-that work item.
+there. Samples are shown only to people, in the app's own panel and admin page, and only to those who can read that work
+item. The tools that agents call (scan-work-item and scan-text) return the rule name, the location and a description,
+never the matched text, so an agent that scans a work item is not handed the hidden instructions it found.
 
 ## App logs
 
