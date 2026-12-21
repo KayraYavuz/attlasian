@@ -120,11 +120,14 @@ function joined(text, head, stop, tail) {
   // Tails come in text order, so the last stop before each tail and the first head after that stop only move forward:
   // two pointers keep this linear however many matches a stranger's text has.
   let si = 0, hi = 0, lastStop = -1;
-  for (const m of all(tail, text).slice(0, MAX_MATCHES)) {
+  // Every tail is read (the walk is linear); only the findings are capped, so a flood of harmless fragments before a
+  // real match cannot push it out of view.
+  for (const m of all(tail, text)) {
     while (si < stops.length && stops[si] < m.index) lastStop = stops[si++];
     while (hi < heads.length && heads[hi][0] <= lastStop) hi++;
     const h = heads[hi];
     if (h && h[1] <= m.index) out.push([h[0], text.slice(h[0], Math.min(m.index + m[0].length, h[0] + 4 * SNIPPET))]);
+    if (out.length >= MAX_MATCHES) break;
   }
   return out;
 }

@@ -86,13 +86,13 @@ export function decide({ session, step, context = { flags: [], reasons: [] }, zo
 
   if (String(step?.target || "").trim() && !host)
     return { ...base, decision: "BLOCK", rule: "unparseable-target",
-      reason: `the target "${String(step.target).slice(0, 80)}" is not a host or URL: fail closed`, stepFlags: [], flagsAfter: before };
+      reason: "the target is not a host or URL: fail closed", stepFlags: [], flagsAfter: before };
   if (zone === "blocked")
     return { ...base, decision: "BLOCK", rule: "blocked-host", reason: `${host} is on the blocked list`,
       stepFlags: [], flagsAfter: before };
   if (!(kind in STEP_FLAGS) && !host)
     return { ...base, decision: "BLOCK", rule: "unknown-step",
-      reason: `unknown step kind "${kind}" and no target host: fail closed (kinds: ${Object.keys(STEP_FLAGS).join(", ")})`,
+      reason: `unknown step kind "${kind.slice(0, 40)}" and no target host: fail closed (kinds: ${Object.keys(STEP_FLAGS).join(", ")})`,
       stepFlags: [], flagsAfter: before };
 
   const stepFlags = set([...(STEP_FLAGS[kind] || []), ...(zone ? ZONE_FLAGS[zone] || [] : []), ...(context.flags || [])]);

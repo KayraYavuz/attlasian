@@ -18,7 +18,9 @@ export async function scanIssue(as, issueKey, { actor = "agent" } = {}) {
   // Every comment is scanned, whoever wrote it: an app or automation can copy a stranger's text into a comment. The app's
   // own warning comment scans clean by design (a test keeps it that way), so it never re-quarantines a work item.
   const comments = issue.comments.slice(-MAX_COMMENTS);
-  for (const c of comments) parts.push(scanAdf(c.body, `comment ${c.id} by ${c.author}`));
+  // Location is the comment id only: an author's display name is user-controlled text and would end up in the warning
+  // comment (and could make that comment itself look like an injection).
+  for (const c of comments) parts.push(scanAdf(c.body, `comment ${c.id}`));
   // Comments that were not scanned are not clean: say so, which makes the work item at least suspicious.
   const unscanned = Math.max(0, (issue.commentTotal || 0) - issue.comments.length) + Math.max(0, issue.comments.length - MAX_COMMENTS);
   if (unscanned > 0) parts.push({ findings: [{ rule: "unscanned", level: "medium", where: "comments", line: 0,
