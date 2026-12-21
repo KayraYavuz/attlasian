@@ -20,15 +20,14 @@ async function json(res, what) {
   return res.status === 204 ? null : res.json();
 }
 
-/** The site's own address (https://x.atlassian.net). `self` in a Jira answer points at the api.atlassian.com gateway. */
-let siteUrl = null;
-async function getSiteUrl(as) {
-  if (siteUrl) return siteUrl;
+/** The work item's page. `self` in a Jira answer points at the api.atlassian.com gateway, so ask for the site's own address (no cache: nothing is kept between calls or installations). */
+export async function issueUrl(as, key) {
+  let base = "";
   try {
     const res = await as.requestJira(route`/rest/api/3/serverInfo`, { headers: { Accept: "application/json" } });
-    if (res.ok) siteUrl = (await res.json())?.baseUrl?.replace(/\/+$/, "") || null;
-  } catch { /* fall back to the address in `self` */ }
-  return siteUrl;
+    if (res.ok) base = ((await res.json())?.baseUrl || "").replace(/\/+$/, "");
+  } catch { /* handled below */ }
+  return base ? `${base}/browse/${key}` : null;
 }
 
 /** Description, comments, labels and security level of a work item. */
@@ -41,7 +40,6 @@ export async function fetchIssue(as, issueKey) {
   return {
     key: issue.key,
     id: issue.id,
-    url: `${(await getSiteUrl(as)) || (issue.self ? new URL(issue.self).origin : "")}/browse/${issue.key}`,
     summary: issue.fields?.summary || "",
     description: issue.fields?.description ?? null,
     labels: issue.fields?.labels || [],

@@ -56,7 +56,7 @@ export async function onIssueChanged(as, issueKey) {
   if (cfg.autoComment && scan.verdict === "quarantine" && prev?.verdict !== "quarantine") {
     await addComment(as, issue.key, quarantineComment(scan));
   }
-  await syncFinding({ scan, prev, issue });
+  await syncFinding({ as, scan, prev });
   return scan;
 }
 
