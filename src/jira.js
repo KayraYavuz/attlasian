@@ -20,6 +20,17 @@ async function json(res, what) {
   return res.status === 204 ? null : res.json();
 }
 
+/** The site's own address (https://x.atlassian.net). `self` in a Jira answer points at the api.atlassian.com gateway. */
+let siteUrl = null;
+async function getSiteUrl(as) {
+  if (siteUrl) return siteUrl;
+  try {
+    const res = await as.requestJira(route`/rest/api/3/serverInfo`, { headers: { Accept: "application/json" } });
+    if (res.ok) siteUrl = (await res.json())?.baseUrl?.replace(/\/+$/, "") || null;
+  } catch { /* fall back to the address in `self` */ }
+  return siteUrl;
+}
+
 /** Description, comments, labels and security level of a work item. */
 export async function fetchIssue(as, issueKey) {
   const key = checkIssueKey(issueKey);
@@ -30,7 +41,7 @@ export async function fetchIssue(as, issueKey) {
   return {
     key: issue.key,
     id: issue.id,
-    url: issue.self ? `${new URL(issue.self).origin}/browse/${issue.key}` : null,
+    url: `${(await getSiteUrl(as)) || (issue.self ? new URL(issue.self).origin : "")}/browse/${issue.key}`,
     summary: issue.fields?.summary || "",
     description: issue.fields?.description ?? null,
     labels: issue.fields?.labels || [],

@@ -8,7 +8,7 @@ const ttls = new Map();
 const calls = [];
 const issues = {
   "SUP-7": {
-    key: "SUP-7", id: "10007", self: "https://demo.atlassian.net/rest/api/3/issue/10007",
+    key: "SUP-7", id: "10007", self: "https://api.atlassian.com/ex/jira/cloud-1/rest/api/3/issue/10007",
     fields: {
       summary: "Refund request from customer",
       labels: ["confidential"],
@@ -45,6 +45,7 @@ const res = (status, body) => ({ ok: status < 300, status, json: async () => bod
 const requester = {
   requestJira: async (path, opts = {}) => {
     calls.push([opts.method || "GET", String(path), opts.body ? JSON.parse(opts.body) : null]);
+    if (String(path) === "/rest/api/3/serverInfo") return res(200, { baseUrl: "https://demo.atlassian.net" });
     const m = /\/rest\/api\/3\/issue\/([A-Z0-9-]+)/.exec(String(path));
     const issue = m && issues[m[1]];
     if (!issue) return res(404, {});
